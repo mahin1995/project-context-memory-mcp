@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "project-memory": {
+      "command": "node",
+      "args": ["dist/mcp-server.js"],
+      "cwd": "D:/code/node/project-context-memory/project-context-memory-mcp",
+      "env": {
+        "DATABASE_URL": "postgres://app_user:app_password@localhost:5432/project_memory",
+        "PROJECT_NAME": "my-project",
+        "FEATURE_NAME": "general",
+        "CODEX_THREAD_ID": "codex-session-1",
+        "OPENAI_API_KEY": "your-api-key",
+        "OPENAI_MODEL": "gpt-4.1-mini"
+      }
+    }
+  }
+}

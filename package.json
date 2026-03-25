@@ -1,0 +1,38 @@
+{
+  "name": "project-context-memory-mcp",
+  "version": "0.1.0",
+  "description": "Standalone MCP server package for @mahin14m/project-context-memory.",
+  "type": "module",
+  "bin": {
+    "project-context-memory-mcp": "./dist/mcp-server.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "scripts": {
+    "build": "node ./node_modules/esbuild/bin/esbuild src/mcp-server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/mcp-server.js",
+    "mcp": "node dist/mcp-server.js",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "ai",
+    "mcp",
+    "memory",
+    "pgvector",
+    "postgresql",
+    "project-context-memory"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@mahin14m/project-context-memory": "^0.1.4",
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.10"
+  }
+}
