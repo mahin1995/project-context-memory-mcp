@@ -1,4 +1,4 @@
-# project-context-memory-mcp
+# @mahin14m/project-context-memory-mcp
 
 Standalone MCP server package for `@mahin14m/project-context-memory`.
 
@@ -11,7 +11,7 @@ This package is trimmed to the MCP server only. It:
 ## Install
 
 ```bash
-npm install project-context-memory-mcp
+npm install @mahin14m/project-context-memory-mcp
 ```
 
 ## Required Env
@@ -23,6 +23,7 @@ Optional:
 - `PROJECT_NAME`
 - `FEATURE_NAME`
 - `CODEX_THREAD_ID`
+- `MEMORY_SCHEMA_NAME`
 - `OPENAI_API_KEY`
 - `OPENAI_MODEL`
 
@@ -57,7 +58,8 @@ For a local checkout:
         "FEATURE_NAME": "general",
         "CODEX_THREAD_ID": "codex-session-1",
         "OPENAI_API_KEY": "your-api-key",
-        "OPENAI_MODEL": "gpt-4.1-mini"
+        "OPENAI_MODEL": "gpt-4.1-mini",
+        "MEMORY_SCHEMA_NAME": "public"
       }
     }
   }
@@ -71,16 +73,18 @@ After publishing:
   "mcpServers": {
     "project-memory": {
       "command": "npx",
-      "args": ["-y", "project-context-memory-mcp"],
+      "args": ["-y", "@mahin14m/project-context-memory-mcp"],
       "env": {
         "DATABASE_URL": "postgres://app_user:app_password@localhost:5432/project_memory",
         "PROJECT_NAME": "my-project",
         "FEATURE_NAME": "general",
         "CODEX_THREAD_ID": "codex-session-1",
         "OPENAI_API_KEY": "your-api-key",
-        "OPENAI_MODEL": "gpt-4.1-mini"
+        "OPENAI_MODEL": "gpt-4.1-mini",
+        "MEMORY_SCHEMA_NAME": "public"
       }
     }
   }
 }
 ```
+

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Pool } from "pg";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
@@ -16,6 +17,21 @@ interface OpenAIChatCompletionResponse {
       content?: string | null;
     };
   }>;
+}
+
+interface MemoryEntryRow {
+  id: string;
+  project_name: string;
+  feature_name: string;
+  task_type: string;
+  summary: string;
+  decision: string | null;
+  outcome: string | null;
+  tags: string[];
+  file_paths: string[];
+  source_thread_id: string | null;
+  created_at: Date;
+  updated_at: Date;
 }
 
 function loadDotEnv(): void {
@@ -63,6 +79,20 @@ function getRequiredEnv(name: string): string {
   return value;
 }
 
+function getSchemaName(): string {
+  const schemaName = process.env.MEMORY_SCHEMA_NAME?.trim() || "public";
+
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(schemaName)) {
+    throw new Error(`Invalid MEMORY_SCHEMA_NAME: ${schemaName}`);
+  }
+
+  return schemaName;
+}
+
+function quoteIdentifier(value: string): string {
+  return `"${value}"`;
+}
+
 function formatMemoryList(memorySummaries: string[]): string {
   if (memorySummaries.length === 0) {
     return "No matching memories were found.";
@@ -88,6 +118,59 @@ function formatSearchResults(
         `${index + 1}. [${item.taskType}] score=${item.score.toFixed(4)} | ${item.summary}`
     )
     .join("\n");
+}
+
+function mapMemoryEntry(row: MemoryEntryRow) {
+  return {
+    id: row.id,
+    projectName: row.project_name,
+    featureName: row.feature_name,
+    taskType: row.task_type,
+    summary: row.summary,
+    decision: row.decision,
+    outcome: row.outcome,
+    tags: row.tags,
+    filePaths: row.file_paths,
+    sourceThreadId: row.source_thread_id,
+    createdAt: row.created_at.toISOString(),
+    updatedAt: row.updated_at.toISOString()
+  };
+}
+
+function formatMemoryEntry(entry: ReturnType<typeof mapMemoryEntry> | null): string {
+  if (!entry) {
+    return "No memory entry was found.";
+  }
+
+  return JSON.stringify(entry, null, 2);
+}
+
+async function getMemoryEntryById(pool: Pool, id: string, schemaName: string) {
+  const tableName = `${quoteIdentifier(schemaName)}.${quoteIdentifier("memory_entries")}`;
+  const result = await pool.query<MemoryEntryRow>(
+    `
+    SELECT
+      id,
+      project_name,
+      feature_name,
+      task_type,
+      summary,
+      decision,
+      outcome,
+      tags,
+      file_paths,
+      source_thread_id,
+      created_at,
+      updated_at
+    FROM ${tableName}
+    WHERE id = $1
+    LIMIT 1
+    `,
+    [id]
+  );
+  const row = result.rows[0];
+
+  return row ? mapMemoryEntry(row) : null;
 }
 
 async function generateWithOpenAIOrFallback(input: {
@@ -150,8 +233,12 @@ async function generateWithOpenAIOrFallback(input: {
 async function main(): Promise<void> {
   loadDotEnv();
 
+  const databaseUrl = getRequiredEnv("DATABASE_URL");
+  const schemaName = getSchemaName();
+  const lookupPool = new Pool({ connectionString: databaseUrl });
   const memory = await new ProjectContextMemory({
-    postgresUrl: getRequiredEnv("DATABASE_URL"),
+    postgresUrl: databaseUrl,
+    schemaName,
     embeddingProvider: new DemoEmbeddingProvider(),
     embedding: {
       model: "local-demo-provider",
@@ -277,6 +364,28 @@ async function main(): Promise<void> {
   );
 
   server.registerTool(
+    "get_memory_by_id",
+    {
+      description: "Fetch a single memory entry by its exact entry id.",
+      inputSchema: {
+        id: z.string().trim().min(1)
+      }
+    },
+    async ({ id }) => {
+      const entry = await getMemoryEntryById(lookupPool, id, schemaName);
+
+      return {
+        content: [
+          {
+            type: "text",
+            text: formatMemoryEntry(entry)
+          }
+        ]
+      };
+    }
+  );
+
+  server.registerTool(
     "store_conversation",
     {
       description: "Store an entire conversation or chat history as project memory entries.",
@@ -344,6 +453,7 @@ async function main(): Promise<void> {
   const shutdown = async (): Promise<void> => {
     await server.close();
     await memory.close();
+    await lookupPool.end();
   };
 
   process.on("SIGINT", () => {
