@@ -1,6 +1,6 @@
 {
   "name": "@mahin14m/project-context-memory-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Standalone MCP server package for @mahin14m/project-context-memory.",
   "type": "module",
   "bin": {
